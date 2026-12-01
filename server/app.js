@@ -13,6 +13,16 @@ const app = express()
 app.use(cors())
 app.use(express.json())
 
+// Compatibilidade com URLs antigas/duplicadas geradas pelo frontend ou por rewrites
+// da hospedagem: /api/api/admin/session passa a ser tratado como /api/admin/session.
+// A normalização ocorre antes das rotas e não altera os demais caminhos.
+app.use((req, _res, next) => {
+  if (req.url === '/api/api' || req.url.startsWith('/api/api/')) {
+    req.url = req.url.replace(/^\/api\/api(?=\/|$)/, '/api')
+  }
+  next()
+})
+
 let places = []
 let history = []
 

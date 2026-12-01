@@ -154,3 +154,7 @@ Configure na Vercel, em **Settings → Environment Variables**:
 - `SUPABASE_SERVICE_ROLE_KEY`: chave `service_role`/secret, somente no servidor; nunca use prefixo `VITE_` e nunca a coloque no código do navegador.
 
 Depois de salvar as variáveis, faça um novo deploy. Se `SUPABASE_SERVICE_ROLE_KEY` estiver ausente, a autenticação do usuário pode funcionar, mas as funções administrativas de usuários retornarão erro de configuração. O código TOTP é validado pelo Supabase; o servidor também exige token `aal2` e uma sessão temporária do painel.
+
+### Autenticador independente da gestão
+
+Execute `supabase/admin-totp.sql` no SQL Editor e configure `ADMIN_TOTP_ENCRYPTION_KEY` na Vercel. Consulte `GUIA-SUPABASE.md` para gerar a chave, publicar e cadastrar o novo TOTP exclusivo do painel.

@@ -157,3 +157,26 @@ Regras de segurança embutidas: o admin não consegue bloquear, excluir ou rebai
 | Painel pede o código de novo do nada | o servidor foi reiniciado (as sessões do painel ficam na memória) ou você saiu da página |
 | Painel nunca libera, mesmo com código certo | o token do seu projeto não traz o horário do código (claim `amr`); me avise para ajustar |
 | Painel: "Ative e confirme o autenticador" | conta admin sem 2FA: ative pelo QR Code que o painel mostra |
+
+## Autenticador exclusivo da gestão (TOTP independente)
+
+A gestão agora usa um TOTP próprio, separado do autenticador usado no login da conta. Para ativar esse recurso na produção:
+
+1. No Supabase do Via Livre, abra **SQL Editor** e execute o arquivo `supabase/admin-totp.sql`.
+2. Na Vercel, abra **Settings → Environment Variables** e crie `ADMIN_TOTP_ENCRYPTION_KEY` com uma chave aleatória de 64 caracteres hexadecimais (32 bytes). No PowerShell, gere uma com:
+
+   ```powershell
+   $bytes = New-Object byte[] 32
+   [System.Security.Cryptography.RandomNumberGenerator]::Fill($bytes)
+   ($bytes | ForEach-Object { $_.ToString('x2') }) -join ''
+   ```
+
+3. Salve a variável somente no ambiente do servidor Vercel (Production, e Preview se usar). **Não use prefixo `VITE_` e não coloque essa chave no GitHub nem no navegador.**
+4. Faça um novo deploy da Vercel.
+5. Entre com a conta que já tem o papel `admin` e confirme o MFA normal da conta, se o site solicitar.
+6. Acesse `/admin`, clique em **Gerar autenticador da gestão**. No Google/Microsoft Authenticator, adicione uma conta manualmente com o nome `Via Livre Gestão`, tipo baseado em tempo (TOTP), 6 dígitos e período de 30 segundos. Digite a chave secreta mostrada na tela.
+7. Digite o código da nova entrada `Via Livre Gestão` para confirmar. Depois disso, a entrada administrativa passa a pedir somente esse novo código.
+
+A chave TOTP é criptografada com AES-256-GCM antes de ser armazenada em `public.admin_totp`. A tabela não concede acesso direto a `anon` nem `authenticated`; apenas a API com `service_role` consegue consultá-la. Faça backup seguro de `ADMIN_TOTP_ENCRYPTION_KEY`: se ela for perdida, os segredos já armazenados não poderão ser descriptografados e será necessário remover/resetar o cadastro administrativo.
+
+**Importante:** o autenticador da conta continua ativo para o login. O novo autenticador não substitui a proteção da conta; ele adiciona uma segunda credencial independente para abrir a gestão.

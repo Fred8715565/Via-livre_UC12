@@ -1,9 +1,10 @@
 import { Router } from 'express'
 import { createClient } from '@supabase/supabase-js'
 import { randomBytes } from 'node:crypto'
+import { createAdminTotpSecret, encryptAdminTotpSecret, decryptAdminTotpSecret, makeOtpAuthUrl, verifyTotpCode } from './adminTotp.js'
 import { requireAuth } from './authMiddleware.js'
 import { STATUSES, suggestionStore } from './suggestions.js'
-import { BAN_FOREVER, PanelSessions, UUID, computeStats, filterUsers, hasFreshTotp, mapUser, readAal, sortByNewest } from './adminUtils.js'
+import { BAN_FOREVER, PanelSessions, UUID, computeStats, filterUsers, mapUser, readAal, sortByNewest } from './adminUtils.js'
 
 // ⚠️ A chave service_role ignora todas as regras de segurança do banco.
 // Ela só pode existir aqui, no servidor (SUPABASE_SERVICE_ROLE_KEY) — jamais em variável VITE_ ou no navegador.
@@ -19,17 +20,12 @@ function getAdminClient() {
   return adminClient
 }
 
-// Camada 2 de proteção. Duas etapas:
-//  1) requireAdminRole: token válido + papel "admin" + sessão com 2FA (aal2). Lido do Supabase agora,
-//     então remover o papel de alguém vale na hora.
-//  2) Sessão do painel: o admin troca um código do autenticador recém-digitado (POST /session)
-//     por uma sessão que só vale enquanto ele estiver no painel. Sem ela, todas as rotas recusam.
+// Proteção do painel: papel admin + TOTP exclusivo da gestão + sessão temporária do painel.
+// A primeira configuração do TOTP administrativo exige uma confirmação aal2 da conta; depois,
+// a entrada no painel usa somente o segredo administrativo independente.
 export function requireAdminRole(req, res, next) {
   if (req.user?.app_metadata?.role !== 'admin') {
     return res.status(403).json({ error: 'Acesso restrito a administradores.' })
-  }
-  if (readAal(req.accessToken) !== 'aal2') {
-    return res.status(403).json({ error: 'Ative e confirme o autenticador para acessar o painel.', code: 'mfa_required' })
   }
   return next()
 }
@@ -97,16 +93,67 @@ const labelOf = u => u?.email || u?.phone || u?.id
 
 export const adminRouter = Router()
 adminRouter.use(requireAuth, requireAdminRole)
+adminRouter.use(requireServiceKey)
 
-// Abre o painel: exige um código do autenticador digitado agora há pouco (um ciclo de 30 s).
-adminRouter.post('/session', (req, res) => {
-  if (!hasFreshTotp(req.accessToken)) {
-    return res.status(403).json({ error: 'Digite o código atual do autenticador para entrar no painel.', code: 'mfa_stale' })
+// O autenticador administrativo é independente do MFA usado no login da conta.
+// A primeira configuração exige aal2 da conta para provar a identidade do administrador.
+adminRouter.get('/totp/status', handler(async (req, res) => {
+  const { data, error } = await req.admin.from('admin_totp').select('secret_encrypted').eq('user_id', req.user.id).maybeSingle()
+  if (error) throw error
+  res.json({ configured: Boolean(data?.secret_encrypted) })
+}))
+
+adminRouter.post('/totp/setup', handler(async (req, res) => {
+  if (readAal(req.accessToken) !== 'aal2') {
+    return res.status(403).json({ error: 'Antes de configurar o autenticador exclusivo da gestão, confirme o autenticador da sua conta.', code: 'account_mfa_required' })
   }
+  const secret = createAdminTotpSecret()
+  const encrypted = encryptAdminTotpSecret(secret)
+  const expiresAt = new Date(Date.now() + 10 * 60_000).toISOString()
+  const { error } = await req.admin.from('admin_totp').upsert({
+    user_id: req.user.id,
+    pending_secret_encrypted: encrypted,
+    pending_expires_at: expiresAt
+  }, { onConflict: 'user_id' })
+  if (error) throw error
+  const account = req.user.email || 'Administrador'
+  res.json({ secret, otpauthUrl: makeOtpAuthUrl(secret, account), expiresAt })
+}))
+
+adminRouter.post('/totp/confirm', handler(async (req, res) => {
+  const code = String(req.body?.code || '')
+  if (!/^\d{6}$/.test(code)) return res.status(400).json({ error: 'Digite os seis números do autenticador.' })
+  const { data, error } = await req.admin.from('admin_totp').select('pending_secret_encrypted,pending_expires_at').eq('user_id', req.user.id).maybeSingle()
+  if (error) throw error
+  if (!data?.pending_secret_encrypted || !data.pending_expires_at || new Date(data.pending_expires_at).getTime() < Date.now()) {
+    return res.status(400).json({ error: 'A configuração expirou. Gere uma nova chave para a gestão.', code: 'setup_expired' })
+  }
+  const secret = decryptAdminTotpSecret(data.pending_secret_encrypted)
+  if (!verifyTotpCode(secret, code)) return res.status(400).json({ error: 'Código incorreto. Confira a entrada “Via Livre Gestão” no autenticador.' })
+  const { error: updateError } = await req.admin.from('admin_totp').update({
+    secret_encrypted: data.pending_secret_encrypted,
+    pending_secret_encrypted: null,
+    pending_expires_at: null,
+    updated_at: new Date().toISOString()
+  }).eq('user_id', req.user.id)
+  if (updateError) throw updateError
+  audit(req, 'configurou o autenticador exclusivo da gestão')
+  res.json({ ok: true })
+}))
+
+// Abre o painel somente após validar o TOTP administrativo independente.
+adminRouter.post('/session', handler(async (req, res) => {
+  const code = String(req.body?.code || '')
+  if (!/^\d{6}$/.test(code)) return res.status(400).json({ error: 'Digite o código de seis dígitos do autenticador da gestão.' })
+  const { data, error } = await req.admin.from('admin_totp').select('secret_encrypted').eq('user_id', req.user.id).maybeSingle()
+  if (error) throw error
+  if (!data?.secret_encrypted) return res.status(409).json({ error: 'Configure primeiro o autenticador exclusivo da gestão.', code: 'admin_totp_not_configured' })
+  const secret = decryptAdminTotpSecret(data.secret_encrypted)
+  if (!verifyTotpCode(secret, code)) return res.status(401).json({ error: 'Código do autenticador da gestão incorreto. Confira “Via Livre Gestão” no seu aplicativo.' })
   const panelToken = panelSessions.create(req.user.id, randomBytes(32).toString('base64url'))
   audit(req, 'abriu o painel')
   return res.json({ panelToken })
-})
+}))
 
 // Sair do painel: a sessão deixa de valer na hora.
 adminRouter.delete('/session', (req, res) => {
@@ -144,7 +191,6 @@ adminRouter.delete('/suggestions/:id', (req, res) => {
 })
 
 // ---- Usuários (precisam da chave service_role) ----
-adminRouter.use(requireServiceKey)
 
 adminRouter.get('/stats', handler(async (req, res) => {
   res.json({ stats: computeStats(await loadUsers(req.admin)) })

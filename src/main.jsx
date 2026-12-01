@@ -6,6 +6,7 @@ import './styles/app.css'
 import App from './App'
 import { AppProvider } from './context/AppContext'
 import { AuthProvider, useAuth } from './auth/AuthContext'
+import { ThemeProvider } from './context/ThemeContext'
 
 function AppWithAccountState() {
   const { user, loading } = useAuth()
@@ -18,7 +19,7 @@ function AppWithAccountState() {
 ReactDOM.createRoot(document.getElementById('root')).render(
   <React.StrictMode>
     <BrowserRouter>
-      <AuthProvider><AppWithAccountState /></AuthProvider>
+      <ThemeProvider><AuthProvider><AppWithAccountState /></AuthProvider></ThemeProvider>
     </BrowserRouter>
   </React.StrictMode>
 )

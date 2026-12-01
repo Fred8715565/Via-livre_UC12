@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { Bell } from 'lucide-react'
+import ThemeToggle from '../components/ThemeToggle'
 import { useApp } from '../context/AppContext'
 import { USER } from '../services/geo'
 import { nearest } from '../services/places'
@@ -16,6 +17,7 @@ export default function Home() {
   const markers = useMemo(() => [{ pos: USER, label: 'Você', kind: 'user' }, ...places.slice(0, 3).map(p => ({ pos: p.pos, label: p.name, kind: 'dest' }))], [places])
   return (<section className="page t-inicio">
     <header className="topo"><span className="dot" aria-hidden="true" /><b>Via Livre</b><img className="senac" src="/img/senac.png" alt="Senac" width="33" height="20" />
+      <ThemeToggle />
       <div className="bellwrap" onKeyDown={e => e.key === 'Escape' && setOpen(false)}>
         <button className="bell" aria-expanded={open} aria-label={`Notificações${unread ? `, ${unread} não lidas` : ''}`} onClick={() => { setOpen(!open); markRead() }}><Bell size={16} strokeWidth={1.3} aria-hidden="true" />{unread > 0 && <i aria-hidden="true" />}</button>
         {open && (<div className="pop" role="region" aria-label="Notificações"><h2>Notificações</h2>

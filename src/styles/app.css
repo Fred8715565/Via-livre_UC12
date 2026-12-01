@@ -1717,3 +1717,114 @@ dialog.modal .grab {
 .community-official { display:flex !important; align-items:center; gap:8px !important; font-weight:600 !important; }
 .community-official input { width:auto; }
 .community-official-tag { display:inline-block; width:max-content; padding:4px 8px; border-radius:99px; background:#e5f4f1; color:#246e63; font-size:.72rem; font-weight:700; }
+
+.profile-missing {
+  display: grid;
+  gap: 5px;
+  margin: 0 0 14px;
+  padding: 13px 15px;
+  border: 1px solid #f0c36d;
+  border-left: 4px solid #d97706;
+  border-radius: 10px;
+  background: #fff8e8;
+  color: #70420b;
+  font-size: .875rem;
+}
+.profile-missing b { font-size: .95rem; }
+.profile-missing span { line-height: 1.45; }
+
+/* ---------- Tema claro/escuro ---------- */
+.theme-toggle {
+  display: inline-grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--ln);
+  border-radius: 50%;
+  background: #fff;
+  color: #526170;
+  transition: background .2s ease, color .2s ease, border-color .2s ease;
+}
+.theme-toggle:hover { background: #eef8f6; border-color: #8bcfc5; }
+.topo > .theme-toggle { margin-left: auto; }
+.topo > .theme-toggle + .bellwrap { margin-left: 10px; }
+.adm-top-actions .theme-toggle { margin-right: 2px; }
+.auth-panel { position: relative; }
+.auth-theme-toggle { position: absolute; top: 18px; right: 18px; }
+.adm-gate-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+
+:root[data-theme="dark"] {
+  --navy: #e5edf5;
+  --tq: #287f78;
+  --tq2: #42b9aa;
+  --ln: #354252;
+  --red: #ef8178;
+  color-scheme: dark;
+  color: #e5edf5;
+  background: #111821;
+}
+:root[data-theme="dark"] body { background: #111821; color: #e5edf5; }
+:root[data-theme="dark"] .app,
+:root[data-theme="dark"] .page { background: #111821; color: #e5edf5; }
+:root[data-theme="dark"] .theme-toggle { background: #202b38; border-color: #455365; color: #f6d879; }
+:root[data-theme="dark"] .theme-toggle:hover { background: #2a3949; }
+:root[data-theme="dark"] .bell { background: #202b38; border-color: #455365; color: #c2ccd6; }
+:root[data-theme="dark"] .box,
+:root[data-theme="dark"] .profile-missing,
+:root[data-theme="dark"] .hero,
+:root[data-theme="dark"] .pop,
+:root[data-theme="dark"] .hero,
+:root[data-theme="dark"] .place-card,
+:root[data-theme="dark"] .card,
+:root[data-theme="dark"] .auth-panel,
+:root[data-theme="dark"] .adm-gate,
+:root[data-theme="dark"] .adm-card,
+:root[data-theme="dark"] .adm-providers,
+:root[data-theme="dark"] .adm-box,
+:root[data-theme="dark"] .adm-top,
+:root[data-theme="dark"] .adm-nav,
+:root[data-theme="dark"] .mfa-box,
+:root[data-theme="dark"] .mfa-setup,
+:root[data-theme="dark"] .mfa-factor { background: #1b2633; color: #e5edf5; border-color: #354252; }
+:root[data-theme="dark"] .adm,
+:root[data-theme="dark"] .auth-loading,
+:root[data-theme="dark"] .auth-page { background: #111821; color: #e5edf5; }
+:root[data-theme="dark"] .adm-btn,
+:root[data-theme="dark"] .adm-toolbar select,
+:root[data-theme="dark"] .adm-actions button,
+:root[data-theme="dark"] .mfa-add,
+:root[data-theme="dark"] .auth-input-wrap,
+:root[data-theme="dark"] .auth-code-input,
+:root[data-theme="dark"] input,
+:root[data-theme="dark"] textarea,
+:root[data-theme="dark"] select { background: #202d3b; color: #e5edf5; border-color: #455365; }
+:root[data-theme="dark"] input::placeholder,
+:root[data-theme="dark"] textarea::placeholder { color: #91a0af; }
+:root[data-theme="dark"] .adm-nav a,
+:root[data-theme="dark"] .adm-nav a:hover,
+:root[data-theme="dark"] .adm-table,
+:root[data-theme="dark"] .adm-table th,
+:root[data-theme="dark"] .adm-table td,
+:root[data-theme="dark"] .adm-search input { color: #dce6ef; }
+:root[data-theme="dark"] .adm-table th,
+:root[data-theme="dark"] .adm-table td,
+:root[data-theme="dark"] .adm-nav { border-color: #354252; }
+:root[data-theme="dark"] .adm-tag,
+:root[data-theme="dark"] .adm-chips button,
+:root[data-theme="dark"] .community-comment { background: #263545; color: #dce6ef; border-color: #455365; }
+:root[data-theme="dark"] .auth-panel p,
+:root[data-theme="dark"] .adm-muted,
+:root[data-theme="dark"] .adm-gate p,
+:root[data-theme="dark"] .adm-mono,
+:root[data-theme="dark"] .adm-title small,
+:root[data-theme="dark"] .sub,
+:root[data-theme="dark"] .community-intro,
+:root[data-theme="dark"] .aviso { color: #aebdca; }
+:root[data-theme="dark"] .auth-aside { background: #172332; }
+:root[data-theme="dark"] .btn.gray { background: #354252; color: #e5edf5; }
+:root[data-theme="dark"] .skip { background: #202d3b; color: #fff; }
+:root[data-theme="dark"] .adm-nav a.active { color: #7fdbd1; }
+:root[data-theme="dark"] .mfa-secret { background: #263545; color: #e5edf5; }
+:root[data-theme="dark"] .auth-success { background: #153b32; color: #a7ead3; }
+:root[data-theme="dark"] .auth-error { background: #472827; color: #ffc2bc; }

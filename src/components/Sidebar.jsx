@@ -9,6 +9,6 @@ export default function Sidebar() {
     <nav aria-label="Principal"><ul>{ITEMS.map(([to, label, Icon]) => (
       <li key={to}><NavLink to={to} end={to === '/'} className={({ isActive }) => 'nav' + (isActive ? ' active' : '')}><Icon size={20} aria-hidden="true" /><span>{label}</span></NavLink></li>))}</ul></nav>
     <div className="who"><span className="avatar" aria-hidden="true">{profile.name.trim()[0]?.toUpperCase() || '?'}</span>
-      <div><strong>{profile.name || 'Usuário'}</strong><small>{profile.mobility.join(', ') || 'Mobilidade não informada'}</small></div></div>
+      <div>{profile.name ? <strong>{profile.name}</strong> : null}<small>{profile.mobility.join(', ') || 'Mobilidade não informada'}</small></div></div>
   </aside>)
 }

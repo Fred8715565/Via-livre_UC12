@@ -7,11 +7,28 @@ import { MODES } from '../services/trip'
 import { toggle, validPhone } from '../services/places'
 import { useAuth } from '../auth/AuthContext'
 import MfaSettings from '../components/MfaSettings'
+import ThemeToggle from '../components/ThemeToggle'
 import { supabase, isSupabaseConfigured } from '../services/supabase'
 const Switch = ({ on, set, label }) => <button type="button" role="switch" aria-checked={on} aria-label={label} className={'tg' + (on ? ' on' : '')} onClick={() => set(!on)} />
 export default function Profile() {
-  const { profile, setProfile, notify } = useApp(); const { user, signOut, isAdmin } = useAuth(); const [d, setD] = useState(profile); const [err, setErr] = useState(''); const [cpf, setCpf] = useState(''); const [cpfBusy, setCpfBusy] = useState(false); const [cpfMsg, setCpfMsg] = useState('')
+  const { profile, setProfile, notify } = useApp(); const { user, signOut, isAdmin } = useAuth(); const [d, setD] = useState(() => ({ ...profile, name: profile.name === 'Marina Alves' ? '' : profile.name, ecName: profile.ecName === 'Fulano' ? '' : profile.ecName, ecPhone: profile.ecPhone === '(27) 99999-0000' ? '' : profile.ecPhone, mobility: profile.name === 'Marina Alves' ? [] : profile.mobility })); const [err, setErr] = useState(''); const [cpf, setCpf] = useState(''); const [cpfBusy, setCpfBusy] = useState(false); const [cpfMsg, setCpfMsg] = useState('')
   const up = (k, v) => setD(x => ({ ...x, [k]: v }))
+  const missing = [
+    !d.name.trim() && 'seu nome',
+    !d.mobility.length && 'sua mobilidade',
+    !d.ecName.trim() && 'nome do contato de emergência',
+    !validPhone(d.ecPhone) && 'telefone do contato de emergência'
+  ].filter(Boolean)
+  useEffect(() => {
+    if (!missing.length) return
+    try {
+      const key = `vl_profile_missing_notice_${user?.id || 'guest'}`
+      if (!sessionStorage.getItem(key)) {
+        notify('Seu perfil tem dados faltando. Confira os campos sinalizados na página Perfil e ajustes.')
+        sessionStorage.setItem(key, '1')
+      }
+    } catch {}
+  }, [user?.id, missing.length, notify])
   useEffect(() => {
     if (!isSupabaseConfigured || !user?.id) return
     supabase.from('user_private_profiles').select('cpf').eq('user_id', user.id).maybeSingle()
@@ -26,7 +43,8 @@ export default function Profile() {
     if (!validPhone(d.ecPhone)) return setErr('Telefone inválido. Use DDD + número, por exemplo (27) 99999-0000.')
     setErr(''); setProfile(d); notify('Configurações salvas.') }
   return (<form className="page t-perfil" onSubmit={save} noValidate>
-    <header className="topo p"><h1>Perfil e ajustes</h1><img className="senac" src="/img/senac-p.png" alt="Senac" width="33" height="21" /></header>
+    <header className="topo p"><h1>Perfil e ajustes</h1><ThemeToggle /><img className="senac" src="/img/senac-p.png" alt="Senac" width="33" height="21" /></header>
+    {missing.length > 0 && <div className="profile-missing" role="alert"><b>Complete seu perfil</b><span>Estão faltando: {missing.join(", ")}. Preencha os campos abaixo para completar seu cadastro.</span></div>}
     <fieldset className="box p1"><legend>Seu perfil de mobilidade</legend><div className="pills">{MOBILITY.map(m => (
       <button type="button" key={m} className={'pill' + (d.mobility.includes(m) ? ' on' : '')} aria-pressed={d.mobility.includes(m)} onClick={() => up('mobility', toggle(d.mobility, m))}>{m}</button>))}</div></fieldset>
     <section className="box b2"><h2>Preferências de viagem</h2>
@@ -45,7 +63,7 @@ export default function Profile() {
       {!isSupabaseConfigured && <small>Configure o Supabase para salvar esse dado com segurança.</small>}
     </section>
     <section className="box"><h2>Conta</h2>
-      <div className="auth-account-row"><div><b>{user?.user_metadata?.full_name || profile.name || 'Usuário'}</b><small>{user?.email}</small></div><button type="button" className="auth-logout" onClick={handleSignOut}>Sair da conta</button></div>
+      <div className="auth-account-row"><div><small>{user?.email || ''}</small></div><button type="button" className="auth-logout" onClick={handleSignOut}>Sair da conta</button></div>
       <MfaSettings />
       {isAdmin && <Link className="lk" to="/admin"><span>Painel de gestão (admin)</span><ChevronRight size={16} aria-hidden="true" /></Link>}
       <Link className="lk" to="/historico"><span>Ver histórico completo</span><ChevronRight size={16} aria-hidden="true" /></Link>

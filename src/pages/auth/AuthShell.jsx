@@ -1,11 +1,13 @@
 import { ShieldCheck } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import { useAuth } from '../../auth/AuthContext'
+import ThemeToggle from '../../components/ThemeToggle'
 
 export default function AuthShell({ title, subtitle, children, footer }) {
   const { isConfigured, configProblem } = useAuth()
   return <main className="auth-page">
     <section className="auth-panel" aria-labelledby="auth-title">
+      <ThemeToggle className="auth-theme-toggle" />
       <Link to="/login" className="auth-brand" aria-label="Via Livre - login">
         <span className="auth-brand-mark"><i /></span><span>Via Livre</span>
       </Link>

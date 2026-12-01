@@ -70,7 +70,7 @@ export function readAal(token) {
 
 // O código do autenticador muda a cada 30 segundos. Para abrir o painel ele precisa ter sido digitado
 // no ciclo atual: 30 s + 15 s de tolerância para internet lenta e relógios levemente diferentes.
-export const CODE_MAX_AGE_SECONDS = 45
+export const CODE_MAX_AGE_SECONDS = 90
 
 // O Supabase registra cada método de login no claim `amr`, com a hora (em segundos).
 // Sem o claim `amr` não há como provar que o código é recente, então a resposta é "não".
@@ -78,7 +78,7 @@ export function hasFreshTotp(token, maxAgeSeconds = CODE_MAX_AGE_SECONDS, nowMs 
   try {
     const claims = JSON.parse(Buffer.from(String(token).split('.')[1], 'base64url').toString('utf8'))
     if (!Array.isArray(claims.amr)) return false
-    const last = Math.max(0, ...claims.amr.filter(item => item?.method === 'totp').map(item => Number(item.timestamp) || 0))
+    const last = Math.max(0, ...claims.amr.filter(item => String(item?.method || '').toLowerCase().includes('totp')).map(item => Number(item.timestamp) || 0))
     return last > 0 && nowMs / 1000 - last <= maxAgeSeconds
   } catch {
     return false

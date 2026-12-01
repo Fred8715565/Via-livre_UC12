@@ -26,5 +26,5 @@ export const HISTORY0 = [
  { id:'h3', name:'Farmácia Bem-Estar', emoji:'💊', date:'20 de agosto', rating:5, placeId:'p3', via:'Uber' },
  { id:'h4', name:'Praça do Mercado', emoji:'🌳', date:'12 de agosto', rating:4, placeId:'p4', via:'Maps' }
 ]
-export const PROFILE0 = { name:'Marina Alves', mobility:['Cadeira de rodas'], confirm:true, wav:true, mapsMode:'walking', ecName:'Fulano', ecPhone:'(27) 99999-0000', textSize:100 }
+export const PROFILE0 = { name:'', mobility:[], confirm:true, wav:true, mapsMode:'walking', ecName:'', ecPhone:'', textSize:100 }
 export const MOBILITY = ['Cadeira de rodas','Andador','Bengala de apoio','Mobilidade reduzida','Idoso(a)']

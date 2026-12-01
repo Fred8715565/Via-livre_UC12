@@ -27,6 +27,20 @@ export function AppProvider({ children }) {
   const { user } = useAuth()
   const accountId = user?.id || 'guest'
   const [profile, setProfile] = useLS(`vl_profile2_${accountId}`, PROFILE0, user ? 'vl_profile2' : null)
+  // Limpa nomes e contatos fictícios que existiam no perfil de demonstração.
+  useEffect(() => {
+    setProfile(current => {
+      const next = { ...current }
+      let changed = false
+      if (next.name === 'Marina Alves') { next.name = ''; changed = true }
+      if (next.ecName === 'Fulano') { next.ecName = ''; changed = true }
+      if (next.ecPhone === '(27) 99999-0000') { next.ecPhone = ''; changed = true }
+      if (current.name === 'Marina Alves' && current.mobility?.length === 1 && current.mobility[0] === 'Cadeira de rodas') {
+        next.mobility = []; changed = true
+      }
+      return changed ? next : current
+    })
+  }, [accountId, setProfile])
   const [raw, setRaw] = useLS(`vl_places2_${accountId}`, PLACES, user ? 'vl_places2' : null)
   const [history, setHistory] = useLS(`vl_history3_${accountId}`, HISTORY0, user ? 'vl_history3' : null)
   const [notifs, setNotifs] = useLS(`vl_notifs_${accountId}`, [], user ? 'vl_notifs' : null)

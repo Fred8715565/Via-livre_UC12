@@ -5,6 +5,7 @@ import { useAuth } from './AuthContext'
 import MfaSettings from '../components/MfaSettings'
 import { api } from '../services/api'
 import { safeAuthError } from '../services/authRules'
+import ThemeToggle from '../components/ThemeToggle'
 
 // Para abrir a gestão (usuários e lugares sugeridos) o administrador precisa:
 //   1) ter um autenticador ativo (se não tiver, ativa aqui mesmo);
@@ -74,17 +75,19 @@ function AdminUnlock({ factorId, verify, refreshAal, onUnlocked }) {
     event.preventDefault(); setBusy(true); setError('')
     try {
       await verify(factorId, code)       // o Supabase confere o código do app
-      await refreshAal()
-      const { panelToken } = await api('/admin/session', { method: 'POST' }) // o servidor confere que o código é recente
+      const aal = await refreshAal()
+      if (aal?.currentLevel !== 'aal2') throw new Error('O Supabase não confirmou a segunda etapa. Confira se o autenticador usado é o mesmo cadastrado nesta conta.')
+      // Aguarda o Supabase persistir o novo token aal2 antes de pedir a sessão administrativa.
+      const { panelToken } = await api('/admin/session', { method: 'POST' })
       onUnlocked(panelToken)
     } catch (err) {
       setCode('')
-      setError(err.code || err.message?.startsWith('Digite ') || err.message?.startsWith('Ative ') ? err.message : safeAuthError(err, 'mfa'))
+      setError(err.code === 'mfa_stale' ? 'O código foi validado, mas a sessão ainda não foi atualizada. Gere um novo código no autenticador e tente novamente.' : (err.message?.startsWith('O Supabase') ? err.message : safeAuthError(err, 'mfa')))
     } finally { setBusy(false) }
   }
 
   return <main className="auth-loading"><form className="adm-gate adm-gate--code" onSubmit={submit}>
-    <span className="adm-eyebrow">Gestão</span>
+    <div className="adm-gate-heading"><span className="adm-eyebrow">Gestão</span><ThemeToggle /></div>
     <h1>Acesso do administrador</h1>
     <label className="adm-mono" htmlFor="admin-code">Código de 6 dígitos do seu app autenticador</label>
     <input id="admin-code" className="auth-code-input" type="text" inputMode="numeric" autoComplete="one-time-code" placeholder="000000" maxLength={6} pattern="[0-9]{6}" value={code} onChange={e => setCode(e.target.value.replace(/\D/g, '').slice(0, 6))} autoFocus required />

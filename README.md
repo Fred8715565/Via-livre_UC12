@@ -139,3 +139,18 @@ npm run test:coverage
 **Privacidade/LGPD:** a tabela de autenticação `auth.users` já guarda as contas cadastradas. Não é correto coletar “todos os dados” ou registrar IP/dispositivo sem finalidade definida, transparência, retenção e base legal. CPF é dado pessoal: solicite apenas se houver necessidade real, informe a finalidade e restrinja o acesso. Este exemplo restringe por RLS, mas não criptografa o CPF em nível de coluna; para produção com CPF, recomendamos criptografia no servidor e revisão jurídica/segurança. Nunca exponha `service_role` no frontend.
 
 **Administração:** o projeto já possui `/admin`, papel de administrador em `app_metadata` e desafio MFA/TOTP. A conta administrativa é concedida por `supabase/first-admin.sql`; não compartilhe uma chave mestra no navegador. Para cada administrador, crie uma conta individual e conceda o papel no servidor/Supabase. O autenticador individual é a segunda etapa de acesso.
+
+
+## Publicação na Vercel (API e gestão)
+
+O projeto usa funções serverless para as rotas `/api/*`. O arquivo `api/[...path].js` encaminha essas rotas para o Express em `server/app.js`; `server/index.js` continua servindo o mesmo Express localmente com `npm run server`.
+
+Configure na Vercel, em **Settings → Environment Variables**:
+
+- `VITE_SUPABASE_URL`: URL do projeto Supabase (frontend).
+- `VITE_SUPABASE_ANON_KEY`: chave pública anon/publishable (frontend).
+- `SUPABASE_URL`: a mesma URL do projeto (servidor).
+- `SUPABASE_ANON_KEY`: a chave pública anon (servidor).
+- `SUPABASE_SERVICE_ROLE_KEY`: chave `service_role`/secret, somente no servidor; nunca use prefixo `VITE_` e nunca a coloque no código do navegador.
+
+Depois de salvar as variáveis, faça um novo deploy. Se `SUPABASE_SERVICE_ROLE_KEY` estiver ausente, a autenticação do usuário pode funcionar, mas as funções administrativas de usuários retornarão erro de configuração. O código TOTP é validado pelo Supabase; o servidor também exige token `aal2` e uma sessão temporária do painel.

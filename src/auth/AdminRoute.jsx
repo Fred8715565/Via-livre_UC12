@@ -74,15 +74,30 @@ function AdminUnlock({ factorId, verify, refreshAal, onUnlocked }) {
   async function submit(event) {
     event.preventDefault(); setBusy(true); setError('')
     try {
-      await verify(factorId, code)       // o Supabase confere o código do app
+      // Primeira etapa: o próprio Supabase valida o TOTP e atualiza a sessão para aal2.
+      try {
+        await verify(factorId, code)
+      } catch (err) {
+        setCode('')
+        setError(safeAuthError(err, 'mfa'))
+        return
+      }
+
       const aal = await refreshAal()
-      if (aal?.currentLevel !== 'aal2') throw new Error('O Supabase não confirmou a segunda etapa. Confira se o autenticador usado é o mesmo cadastrado nesta conta.')
-      // Aguarda o Supabase persistir o novo token aal2 antes de pedir a sessão administrativa.
-      const { panelToken } = await api('/admin/session', { method: 'POST' })
-      onUnlocked(panelToken)
-    } catch (err) {
-      setCode('')
-      setError(err.code === 'mfa_stale' ? 'O código foi validado, mas a sessão ainda não foi atualizada. Gere um novo código no autenticador e tente novamente.' : (err.message?.startsWith('O Supabase') ? err.message : safeAuthError(err, 'mfa')))
+      if (aal?.currentLevel !== 'aal2') {
+        setCode('')
+        setError('O código foi aceito, mas o Supabase ainda não atualizou a sessão para o nível de segurança 2. Gere um novo código e tente novamente.')
+        return
+      }
+
+      // Segunda etapa: o servidor cria uma sessão temporária exclusiva do painel.
+      try {
+        const { panelToken } = await api('/admin/session', { method: 'POST' })
+        onUnlocked(panelToken)
+      } catch (err) {
+        setCode('')
+        setError(err.message || 'O código foi validado, mas não foi possível abrir a gestão. Confira as configurações da API na Vercel.')
+      }
     } finally { setBusy(false) }
   }
 

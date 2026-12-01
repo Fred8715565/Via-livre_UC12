@@ -9,9 +9,13 @@ export const api = async (path, opts = {}) => {
 
   const response = await fetch('/api' + path, { ...opts, headers })
   if (response.status === 204) return null
-  const body = await response.json()
+  let body = null
+  try { body = await response.json() } catch {
+    if (!response.ok) throw new Error(`A API do Via Livre respondeu com HTTP ${response.status}. Verifique a publicação das funções /api na Vercel.`)
+    throw new Error('A API respondeu em um formato inesperado.')
+  }
   if (!response.ok) {
-    const error = new Error(body?.error || 'Erro na solicitação à API.')
+    const error = new Error(body?.error || `Erro na solicitação à API (HTTP ${response.status}).`)
     error.code = body?.code
     throw error
   }

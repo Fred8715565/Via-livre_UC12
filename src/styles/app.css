@@ -1828,3 +1828,44 @@ dialog.modal .grab {
 :root[data-theme="dark"] .mfa-secret { background: #263545; color: #e5edf5; }
 :root[data-theme="dark"] .auth-success { background: #153b32; color: #a7ead3; }
 :root[data-theme="dark"] .auth-error { background: #472827; color: #ffc2bc; }
+
+/* ---------- Correção de contraste do menu lateral ---------- */
+@media (min-width: 1024px) {
+  .tabbar,
+  .tabbar.hide-m {
+    background: #1e2635 !important;
+    color: #f4f7fb;
+    border-right: 1px solid #303b4d;
+  }
+  .tabbar .brand {
+    color: #ffffff !important;
+  }
+  .tabbar a {
+    color: #d5dce7 !important;
+    opacity: 1;
+    font-weight: 500;
+  }
+  .tabbar a:hover {
+    color: #ffffff !important;
+    background: #343e50 !important;
+  }
+  .tabbar a.on,
+  .tabbar a.on:hover {
+    color: #ffffff !important;
+    background: #4b5163 !important;
+    font-weight: 700;
+  }
+  .tabbar .who {
+    color: #ffffff !important;
+    border-top-color: #687386;
+  }
+  .tabbar .who strong {
+    color: #ffffff !important;
+  }
+  .tabbar .who small {
+    color: #d0d8e4 !important;
+  }
+  .tabbar .avatar {
+    color: #1e2635 !important;
+  }
+}
